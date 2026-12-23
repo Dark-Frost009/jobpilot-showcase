@@ -45,7 +45,7 @@ decision and survive a restart.
 | Prompt injection, model fully fooled | 16 attack posts: false text in a document fell from 6 to 0, changed job details from 16 to 4 |
 | Prompt injection, real model | 0 of 16 attacks changed the result; no false warnings on 8 normal posts |
 | Cover letters | 5 of 5 without an invented skill or number |
-| Finding evidence in the profile | recall@3 of 0.84 with embeddings, 0.52 with keyword search |
+| Finding evidence in the profile | On 40 held-out cases, recall@3 of 0.62 with embeddings and 0.44 with keyword search |
 | Cost | About $0.0007 to read a post at list price; hosting runs on free tiers |
 | Tests | About 1,100 automated tests; tests and offline evals run on every pull request |
 
