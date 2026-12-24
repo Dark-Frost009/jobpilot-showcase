@@ -45,7 +45,7 @@ decision and survive a restart.
 | Prompt injection, model fully fooled | 16 attack posts: false text in a document fell from 6 to 0, changed job details from 16 to 4 |
 | Prompt injection, real model | 0 of 16 attacks changed the result; no false warnings on 8 normal posts |
 | Cover letters | 5 of 5 without an invented skill or number |
-| Finding evidence in the profile | On 40 held-out cases, recall@3 of 0.62 with embeddings and 0.44 with keyword search |
+| Finding evidence in the profile | recall@3 on 40 held-out cases: 0.79 with a fine-tuned 33M-parameter embedding model (mean of 3 training runs), 0.62 before fine-tuning, 0.44 with keyword search |
 | Cost | About $0.0007 to read a post at list price; hosting runs on free tiers |
 | Tests | About 1,100 automated tests; tests and offline evals run on every pull request |
 
@@ -65,13 +65,14 @@ They are not a promise for unseen posts.
   links, and you press Send or Save.
 - **Logs and traces hold metadata only:** steps, timing, tokens and error types, never job
   or profile text.
+- **A small fine-tuned model finds the evidence.** It was trained on made-up examples written
+  by an LLM, on a CPU, and shrunk from 133 MB to 34 MB so it runs on the free live site.
+  Weak matches are hidden.
 - **Measured, then left out:** a cheaper model for some steps, hybrid search and a reranker.
   None beat the simpler option.
 
 ## Known limits
 
-- The live site suggests evidence with keyword search only, because the embedding model
-  would add about 1 GB to the image. It misses paraphrases.
 - The injection phrase list is English. A note in another language can add a wrong skill to
   the parsed job, which you see and check. It cannot become a claim in a document.
 - One user and one profile per deployment, behind a shared access code.
