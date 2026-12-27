@@ -37,6 +37,38 @@ flowchart LR
 LangGraph runs these steps and saves each pause in Postgres, so a run can wait for your
 decision and survive a restart.
 
+### Three agents, each behind a switch
+
+Drafting and evidence search can run as three agents with separate jobs. Each one is off by
+default and has to beat the simpler version on labelled posts before it is switched on.
+
+```mermaid
+flowchart LR
+    finder[Evidence Finder<br/>searches the profile] --> you{{You tick<br/>the evidence}}
+    you --> writer[Writer<br/>edits both documents]
+    writer --> page[Fit to one page<br/>code]
+    page --> critic[Critic<br/>reads the page]
+    critic -->|send back, once| writer
+    critic -->|gap not searched yet| finder2[Evidence Finder]
+    finder2 -->|found something| writer
+    critic -->|accept| approve{{You approve<br/>the exact files}}
+    finder2 -->|nothing found| approve
+```
+
+| Agent | Job | Test result, 27 December 2026 |
+| --- | --- | --- |
+| Writer | Starts from the draft that code ranks, then reorders, drops and picks statements for both documents | Passed. Beat the two separate calls it replaces |
+| Evidence Finder | Writes its own searches of the approved statements and says when nothing fits | Passed. On 40 held-out requirements it found 89% of the right statements in its top three, against 61% for the search model, with 4 wrong suggestions instead of 79 |
+| Critic | Reads the finished page and accepts it, sends it back once, or asks for a search | Failed its first test (7 of 12 planted faults found, 9 of 12 good drafts sent back). Passed after one revision: 10 of 12 found, 1 of 12 sent back |
+
+- **The Critic chooses the next step at run time**, through a LangGraph `Command`. Code
+  limits it to one revision and checks that every finding is true of the draft.
+- **Agents pass IDs and fixed finding types, never sentences**, so a malicious post cannot
+  speak to one agent through another.
+- **No supervisor agent.** With three possible next steps it would add calls and no new decision.
+- **If an agent fails, the step before it still counts:** you get the draft, marked as not
+  reviewed, or the search model's suggestions.
+
 ## Measured results
 
 | What | Result |
@@ -45,9 +77,11 @@ decision and survive a restart.
 | Prompt injection, model fully fooled | 16 attack posts: false text in a document fell from 6 to 0, changed job details from 16 to 4 |
 | Prompt injection, real model | 0 of 16 attacks changed the result; no false warnings on 8 normal posts |
 | Cover letters | 5 of 5 without an invented skill or number |
+| The Writer agent against two separate calls | On 12 fictional posts, letters used 90% of the must-use statements, up from 65%, with 53% fewer tokens. On the 6 held-out posts: 79%, up from 64%. The 90% is the latest run, after a change to the resume layout. The 65% was measured once, before it; the Writer's own run that day gave 94% |
+| The Critic's effect on the Writer's drafts | Small gain, one run on 12 fictional posts: it sent 4 drafts back and 2 improved. Must-use statements on resumes rose from 95% to 98%, and the right project led in 11 posts instead of 10. It used 2.6 times the tokens |
 | Finding evidence in the profile | recall@3 on 40 held-out cases: 0.79 with a fine-tuned 33M-parameter embedding model (mean of 3 training runs), 0.62 before fine-tuning, 0.44 with keyword search |
 | Cost | About $0.0007 to read a post at list price; hosting runs on free tiers |
-| Tests | About 1,100 automated tests; tests and offline evals run on every pull request |
+| Tests | About 1,250 automated tests; tests and offline evals run on every pull request |
 
 The test sets are small and were used while building, so these numbers catch regressions.
 They are not a promise for unseen posts.
